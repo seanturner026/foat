@@ -18,10 +18,13 @@ use esp_hal::peripherals::ADC1;
 use esp_hal::timer::timg::TimerGroup;
 use foat::air::AirSensor;
 use foat::net;
+use foat::notify::Notifier;
 use foat::soil::{Calibration, PlantKind, Pot};
 use log::{info, warn};
 
 extern crate alloc;
+
+use alloc::format;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -64,27 +67,40 @@ async fn main(spawner: Spawner) -> ! {
         .expect("ADC1 init failed")
         .into_async();
 
-    let _stack = net::start(spawner, peripherals.WIFI).await;
+    let stack = net::start(spawner, peripherals.WIFI).await;
+    let mut notifier = Notifier::new(stack);
 
     loop {
         match air.read() {
             Ok(r) => info!("Air: {:.1}°C, {:.1}% RH", r.temperature, r.humidity),
             Err(e) => warn!("DHT22 read failed: {e:?}"),
         }
-        log_moisture(&mut monstera, &mut adc).await;
+        check_pot(&mut monstera, &mut adc, &mut notifier).await;
         Timer::after(READ_INTERVAL).await;
     }
 }
 
-async fn log_moisture<PIN: AdcChannel>(
+async fn check_pot<PIN: AdcChannel>(
     pot: &mut Pot<PIN>,
     adc: &mut Adc<'static, ADC1<'static>, Async>,
+    notifier: &mut Notifier,
 ) {
-    match pot.read(adc).await {
-        Ok(r) => info!(
-            "{:?}: {}% {:?} (raw {})",
-            pot.plant, r.percent, r.status, r.raw
-        ),
-        Err(e) => warn!("{:?} soil read failed: {e:?}", pot.plant),
+    let r = match pot.read(adc).await {
+        Ok(r) => r,
+        Err(e) => {
+            warn!("{:?} soil read failed: {e:?}", pot.plant);
+            return;
+        }
+    };
+    info!(
+        "{:?}: {}% {:?} (raw {})",
+        pot.plant, r.percent, r.status, r.raw
+    );
+    if pot.take_dry_alert(&r) {
+        let message = format!("{:?} is at {}%, time to water", pot.plant, r.percent);
+        match notifier.send("Plant needs water", &message).await {
+            Ok(()) => info!("Sent dry alert"),
+            Err(e) => warn!("Dry alert failed: {e:?}"),
+        }
     }
 }

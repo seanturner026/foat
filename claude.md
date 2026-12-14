@@ -18,5 +18,6 @@ Rust embedded firmware for an **ESP32-S3** (Arduino Nano ESP32) that monitors ho
 ## Key Notes
 - GPIO48 is the DHT22 — don't reassign it
 - Analog sensors must use ADC1 pins (GPIO1–10); ADC2 is unusable while WiFi runs
+- Notifications go to ntfy.sh over plain HTTP (TLS is too heavy here); `NTFY_TOPIC` in `.env` is the secret
 - Use `StaticCell` (not `static mut`) for `&'static` data
 - Runtime config (log level etc.) lives in `.cargo/esp-config.toml`

@@ -6,6 +6,8 @@ use esp_hal::peripherals::ADC1;
 
 /// Samples averaged per reading; single ADC reads are noisy.
 const SAMPLES: u32 = 16;
+/// Points above the plant's minimum before a dry alert can fire again, so noise near the edge doesn't spam.
+const REARM_MARGIN: u8 = 10;
 
 /// What each plant wants from its soil, so pots are judged by their own needs.
 #[derive(Clone, Copy, Debug)]
@@ -78,6 +80,7 @@ pub struct Pot<PIN> {
     pub plant: PlantKind,
     calibration: Calibration,
     pin: AdcPin<PIN, ADC1<'static>>,
+    dry_alert_armed: bool,
 }
 
 impl<PIN: AdcChannel> Pot<PIN> {
@@ -90,7 +93,21 @@ impl<PIN: AdcChannel> Pot<PIN> {
             plant,
             calibration,
             pin,
+            dry_alert_armed: true,
         }
+    }
+
+    /// True once per dry spell: when the pot turns dry, then not again until it's been watered.
+    pub fn take_dry_alert(&mut self, reading: &MoistureReading) -> bool {
+        let range = self.plant.ideal();
+        if reading.status == SoilStatus::Dry && self.dry_alert_armed {
+            self.dry_alert_armed = false;
+            return true;
+        }
+        if reading.percent >= range.min.saturating_add(REARM_MARGIN) {
+            self.dry_alert_armed = true;
+        }
+        false
     }
 
     pub async fn read(
