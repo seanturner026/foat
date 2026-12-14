@@ -12,7 +12,7 @@ use embassy_time::{Duration, Timer};
 use esp_backtrace as _;
 use esp_hal::clock::CpuClock;
 use esp_hal::timer::timg::TimerGroup;
-use foat::climate::ClimateSensor;
+use foat::air::AirSensor;
 use foat::net;
 use log::{info, warn};
 
@@ -32,16 +32,17 @@ async fn main(spawner: Spawner) -> ! {
     esp_println::logger::init_logger_from_env();
 
     let peripherals = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
-    esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: 73744);
+    esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: 64 * 1024);
+    esp_alloc::heap_allocator!(size: 36 * 1024);
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     let _stack = net::start(spawner, peripherals.WIFI).await;
 
-    let mut climate = ClimateSensor::new(peripherals.GPIO48);
+    let mut air = AirSensor::new(peripherals.GPIO48);
     loop {
-        match climate.read() {
+        match air.read() {
             Ok(r) => info!("Air: {:.1}°C, {:.1}% RH", r.temperature, r.humidity),
             Err(e) => warn!("DHT22 read failed: {e:?}"),
         }

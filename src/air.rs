@@ -1,15 +1,15 @@
-//! DHT22 air temperature and humidity.
+//! DHT22 air temperature and relative humidity.
 
 use embedded_dht_rs::dht22::Dht22;
 use embedded_dht_rs::{SensorError, SensorReading};
 use esp_hal::delay::Delay;
 use esp_hal::gpio::{DriveMode, Flex, Level, OutputConfig, OutputPin, Pull};
 
-pub struct ClimateSensor<'d> {
+pub struct AirSensor<'d> {
     dht: Dht22<Flex<'d>, Delay>,
 }
 
-impl<'d> ClimateSensor<'d> {
+impl<'d> AirSensor<'d> {
     /// The DHT22 data line is a single open-drain wire the sensor and MCU share.
     pub fn new(pin: impl OutputPin + 'd) -> Self {
         let mut pin = Flex::new(pin);

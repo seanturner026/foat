@@ -10,8 +10,15 @@ use esp_radio::wifi::{AuthenticationMethodConfig, Config, Interface, WifiControl
 use log::{info, warn};
 use static_cell::StaticCell;
 
-const WIFI_SSID: &str = env!("WIFI_SSID");
-const WIFI_PASSWORD: &str = env!("WIFI_PASSWORD");
+const WIFI_SSID: &str = env!(
+    "WIFI_SSID",
+    "WIFI_SSID unset: cp .env.template .env, fill it in, and build via just"
+);
+const WIFI_PASSWORD: &str = env!(
+    "WIFI_PASSWORD",
+    "WIFI_PASSWORD unset: cp .env.template .env, fill it in, and build via just"
+);
+const _: () = assert!(!WIFI_SSID.is_empty(), "WIFI_SSID is empty: fill in .env");
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 
 /// Starts WiFi and the network stack; returns once an IP is assigned.
