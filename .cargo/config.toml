@@ -1,8 +1,11 @@
+# Keep compilation settings in this file and user/runtime settings in `esp-config.toml`.
+include = ["esp-config.toml"]
+
 [target.xtensa-esp32s3-none-elf]
-runner = "espflash flash --monitor"
+runner = "espflash flash --monitor --chip esp32s3"
 
 [env]
-ESP_LOG = "INFO"
+# Real values come from `.env` via `just`; these let plain `cargo check` work.
 WIFI_SSID = ""
 WIFI_PASSWORD = ""
 

@@ -20,6 +20,7 @@ Features:          WiFi, BLE
 
 ```sh
 cp .env.template .env
+. ~/export-esp.sh   # Xtensa toolchain env, every new shell
 # edit .env and fill in WIFI_SSID / WIFI_PASSWORD
 just r
 ```
@@ -27,6 +28,6 @@ just r
 `just r` loads `.env` automatically (`set dotenv-load` in the `justfile`) and re-flashes the firmware.
 
 Notes:
-- Only **WPA2 Personal** is supported (hardcoded in `connect_wifi`); open networks and WPA3 will fail.
+- Only **WPA2 Personal** is supported (hardcoded in `net::start`); open networks and WPA3 will fail.
 - A blank or missing SSID surfaces as `InternalError(EspErrWifiSsid)` (error `12298`) in an infinite retry loop — check that `.env` exists and is populated.
 - 2.4 GHz only (the ESP32-S3 radio does not support 5 GHz).
