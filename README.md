@@ -62,3 +62,10 @@ When a pot turns dry, the board sends one push notification through
 [ntfy](https://ntfy.sh), then stays quiet until the pot has been watered.
 Install the ntfy app and subscribe to the `NTFY_TOPIC` from `.env`. Topics are
 public, so keep the name hard to guess (e.g. `foat-$(openssl rand -hex 8)`).
+
+## Dashboard
+
+Open <http://foat.local> on the home network for the latest soil and air
+readings; the page refreshes every 10 seconds. The board announces `foat.local`
+over mDNS, which iPhones and Macs resolve natively. If a device can't, use the
+IP from the serial log (`Dashboard at http://foat.local (192.168.1.x)`).

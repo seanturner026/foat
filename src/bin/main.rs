@@ -17,9 +17,10 @@ use esp_hal::gpio::{Level, Output, OutputConfig};
 use esp_hal::peripherals::ADC1;
 use esp_hal::timer::timg::TimerGroup;
 use foat::air::AirSensor;
-use foat::net;
 use foat::notify::Notifier;
-use foat::soil::{Calibration, PlantKind, Pot};
+use foat::soil::{Calibration, MoistureReading, PlantKind, Pot};
+use foat::web::LATEST;
+use foat::{mdns, net, web};
 use log::{info, warn};
 
 extern crate alloc;
@@ -69,10 +70,21 @@ async fn main(spawner: Spawner) -> ! {
 
     let stack = net::start(spawner, peripherals.WIFI).await;
     let mut notifier = Notifier::new(stack);
+    let ip = stack
+        .config_v4()
+        .expect("start waits for DHCP")
+        .address
+        .address();
+    spawner.spawn(mdns::run(stack).expect("spawn mdns"));
+    spawner.spawn(web::serve(stack).expect("spawn web"));
+    info!("Dashboard at http://{}.local ({ip})", mdns::HOSTNAME);
 
     loop {
         match air.read() {
-            Ok(r) => info!("Air: {:.1}°C, {:.1}% RH", r.temperature, r.humidity),
+            Ok(r) => {
+                info!("Air: {:.1}°C, {:.1}% RH", r.temperature_c, r.humidity);
+                LATEST.set_air(r);
+            }
             Err(e) => warn!("DHT22 read failed: {e:?}"),
         }
         check_pot(&mut monstera, &mut adc, &mut notifier).await;
@@ -88,19 +100,27 @@ async fn check_pot<PIN: AdcChannel>(
     let r = match pot.read(adc).await {
         Ok(r) => r,
         Err(e) => {
-            warn!("{:?} soil read failed: {e:?}", pot.plant);
+            warn!("{} soil read failed: {e:?}", pot.plant.name());
             return;
         }
     };
-    info!(
-        "{:?}: {}% {:?} (raw {})",
-        pot.plant, r.percent, r.status, r.raw
-    );
+    record_pot(pot.plant, r);
     if pot.take_dry_alert(&r) {
-        let message = format!("{:?} is at {}%, time to water", pot.plant, r.percent);
+        let message = format!("{} is at {}%, time to water", pot.plant.name(), r.percent);
         match notifier.send("Plant needs water", &message).await {
             Ok(()) => info!("Sent dry alert"),
             Err(e) => warn!("Dry alert failed: {e:?}"),
         }
     }
+}
+
+fn record_pot(plant: PlantKind, r: MoistureReading) {
+    info!(
+        "{}: {}% {:?} (raw {})",
+        plant.name(),
+        r.percent,
+        r.status,
+        r.raw
+    );
+    LATEST.set_pot(plant, r);
 }

@@ -10,9 +10,14 @@ path = "./src/bin/main.rs"
 
 [dependencies]
 critical-section       = "1.2.0"
+edge-mdns              = { version = "0.9.0", default-features = false, features = ["io"] }
+edge-nal               = "0.7.0"
+edge-nal-embassy       = { version = "0.9.1", default-features = false, features = ["medium-ethernet", "multicast", "proto-ipv4", "udp"] }
 embassy-executor       = { version = "0.10.0", features = ["log"] }
-embassy-net            = { version = "0.9.1", features = ["dhcpv4", "dns", "log", "medium-ethernet", "tcp"] }
+embassy-net            = { version = "0.9.1", features = ["dhcpv4", "dns", "log", "medium-ethernet", "multicast", "proto-ipv6", "tcp", "udp"] }
+embassy-sync           = "0.8.0"
 embassy-time           = { version = "0.5.0", features = ["log"] }
+embedded-nal-async     = "0.9.0"
 embedded-dht-rs        = { version = "0.5.0", features = ["dht22"] }
 esp-alloc              = { version = "0.12.0", features = ["esp32s3"] }
 esp-backtrace          = { version = "0.21.0", features = ["esp32s3", "panic-handler", "println"] }
@@ -22,6 +27,7 @@ esp-println            = { version = "0.19.0", features = ["esp32s3", "log-04"] 
 esp-radio              = { version = "1.0.0-rc.0", features = ["esp-alloc", "esp32s3", "log-04", "unstable", "wifi"] }
 esp-rtos               = { version = "0.5.0", features = ["embassy", "esp-alloc", "esp-radio", "esp32s3", "log-04"] }
 log                    = "0.4.27"
+picoserve              = { version = "0.21.0", features = ["alloc", "embassy"] }
 reqwless               = { version = "0.14.0", default-features = false }
 static_cell            = "2.1.1"
 
