@@ -10,18 +10,23 @@
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
 use esp_backtrace as _;
+use esp_hal::Async;
+use esp_hal::analog::adc::{Adc, AdcChannel, AdcConfig, Attenuation};
 use esp_hal::clock::CpuClock;
+use esp_hal::gpio::{Level, Output, OutputConfig};
+use esp_hal::peripherals::ADC1;
 use esp_hal::timer::timg::TimerGroup;
 use foat::air::AirSensor;
 use foat::net;
+use foat::soil::{Calibration, PlantKind, Pot};
 use log::{info, warn};
 
 extern crate alloc;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
-/// The DHT22 needs at least 2s between reads.
-const READ_INTERVAL: Duration = Duration::from_secs(2);
+/// Must stay above the DHT22's 2s minimum between reads.
+const READ_INTERVAL: Duration = Duration::from_secs(5);
 
 #[allow(
     clippy::large_stack_frames,
@@ -38,14 +43,48 @@ async fn main(spawner: Spawner) -> ! {
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     esp_rtos::start(timg0.timer0);
 
+    // Sensors first: the soil sensor settles while WiFi connects.
+    let mut air = AirSensor::new(peripherals.GPIO48);
+
+    // The sensor's one-piece plug sits on A0-A2, so A1/A2 stand in for VCC/GND (~5mA).
+    let _soil_vcc = Output::new(peripherals.GPIO2, Level::High, OutputConfig::default());
+    let _soil_gnd = Output::new(peripherals.GPIO3, Level::Low, OutputConfig::default());
+
+    // Soil sensors must be on ADC1 (GPIO1-10): ADC2 is unavailable while WiFi runs.
+    let mut adc_config = AdcConfig::new();
+    let mut monstera = Pot::new(
+        PlantKind::MonsteraDeliciosa,
+        Calibration {
+            air: 2480,
+            water: 1540,
+        },
+        adc_config.enable_pin(peripherals.GPIO1, Attenuation::_11dB),
+    );
+    let mut adc = Adc::new(peripherals.ADC1, adc_config)
+        .expect("ADC1 init failed")
+        .into_async();
+
     let _stack = net::start(spawner, peripherals.WIFI).await;
 
-    let mut air = AirSensor::new(peripherals.GPIO48);
     loop {
         match air.read() {
             Ok(r) => info!("Air: {:.1}°C, {:.1}% RH", r.temperature, r.humidity),
             Err(e) => warn!("DHT22 read failed: {e:?}"),
         }
+        log_moisture(&mut monstera, &mut adc).await;
         Timer::after(READ_INTERVAL).await;
+    }
+}
+
+async fn log_moisture<PIN: AdcChannel>(
+    pot: &mut Pot<PIN>,
+    adc: &mut Adc<'static, ADC1<'static>, Async>,
+) {
+    match pot.read(adc).await {
+        Ok(r) => info!(
+            "{:?}: {}% {:?} (raw {})",
+            pot.plant, r.percent, r.status, r.raw
+        ),
+        Err(e) => warn!("{:?} soil read failed: {e:?}", pot.plant),
     }
 }

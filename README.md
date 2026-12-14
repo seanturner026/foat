@@ -31,3 +31,17 @@ Notes:
 - Only **WPA2 Personal** is supported (hardcoded in `net::start`); open networks and WPA3 will fail.
 - A missing or blank SSID fails the build; run through `just` so `.env` is loaded.
 - 2.4 GHz only (the ESP32-S3 radio does not support 5 GHz).
+
+## Soil moisture sensors
+
+Capacitive v1.2 sensor (monstera). Its cable ends in a one-piece 3-pin plug, so it sits on three neighbouring pins and the firmware drives two of them as power and ground:
+
+| Sensor | Board                          |
+|--------|--------------------------------|
+| AOUT   | A0 (GPIO1)                     |
+| VCC    | A1 (GPIO2, driven high)        |
+| GND    | A2 (GPIO3, driven low)         |
+
+Use only A0–A3 (GPIO1–4 on ADC1); the board's other analog pins are on ADC2, which stops working while WiFi is on.
+
+Calibrate each sensor: note the logged `raw` value with the sensor in air, then submerged to its line in water, and put those in that pot's `Calibration` in `src/bin/main.rs`. Insert sensors only up to the line; the electronics on top aren't waterproof.
