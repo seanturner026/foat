@@ -1,10 +1,8 @@
-[target.xtensa-esp32s3-none-elf]
-runner = "espflash flash --monitor"
+# Keep compilation settings in this file and user/runtime settings in `esp-config.toml`.
+include = ["esp-config.toml"]
 
-[env]
-ESP_LOG = "INFO"
-WIFI_SSID = ""
-WIFI_PASSWORD = ""
+[target.xtensa-esp32s3-none-elf]
+runner = "espflash flash --monitor --chip esp32s3"
 
 [build]
 rustflags = ["-C", "link-arg=-nostartfiles"]
