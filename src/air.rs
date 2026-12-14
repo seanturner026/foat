@@ -1,9 +1,15 @@
 //! DHT22 air temperature and relative humidity.
 
+use embedded_dht_rs::SensorError;
 use embedded_dht_rs::dht22::Dht22;
-use embedded_dht_rs::{SensorError, SensorReading};
 use esp_hal::delay::Delay;
 use esp_hal::gpio::{DriveMode, Flex, Level, OutputConfig, OutputPin, Pull};
+
+#[derive(Clone, Copy, Debug)]
+pub struct AirReading {
+    pub temperature_c: f32,
+    pub humidity: f32,
+}
 
 pub struct AirSensor<'d> {
     dht: Dht22<Flex<'d>, Delay>,
@@ -26,7 +32,11 @@ impl<'d> AirSensor<'d> {
         }
     }
 
-    pub fn read(&mut self) -> Result<SensorReading<f32>, SensorError> {
-        self.dht.read()
+    pub fn read(&mut self) -> Result<AirReading, SensorError> {
+        let r = self.dht.read()?;
+        Ok(AirReading {
+            temperature_c: r.temperature,
+            humidity: r.humidity,
+        })
     }
 }

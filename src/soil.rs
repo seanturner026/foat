@@ -10,13 +10,20 @@ const SAMPLES: u32 = 16;
 const REARM_MARGIN: u8 = 10;
 
 /// What each plant wants from its soil, so pots are judged by their own needs.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlantKind {
     MonsteraDeliciosa,
     RhaphidophoraTetrasperma,
 }
 
 impl PlantKind {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::MonsteraDeliciosa => "Monstera deliciosa",
+            Self::RhaphidophoraTetrasperma => "Rhaphidophora tetrasperma",
+        }
+    }
+
     pub const fn ideal(self) -> MoistureRange {
         match self {
             // Aroids: let the top few cm dry, never soggy; tetrasperma wants it a bit moister.
