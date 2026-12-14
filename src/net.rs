@@ -35,7 +35,8 @@ pub async fn start(spawner: Spawner, wifi: WIFI<'static>) -> Stack<'static> {
         ))
         .expect("invalid Wi-Fi config");
 
-    static RESOURCES: StaticCell<StackResources<2>> = StaticCell::new();
+    // One socket slot each for DHCP, DNS and ntfy's TCP connection.
+    static RESOURCES: StaticCell<StackResources<3>> = StaticCell::new();
     let rng = Rng::new();
     let seed = u64::from(rng.random()) << 32 | u64::from(rng.random());
     let (stack, runner) = embassy_net::new(
